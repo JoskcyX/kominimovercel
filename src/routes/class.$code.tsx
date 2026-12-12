@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePolling } from "@/hooks/usePolling";
+import { useDataSaver } from "@/hooks/useDataSaver";
+import { shouldSuggestSaver } from "@/lib/data-saver";
+import { Switch } from "@/components/ui/switch";
 import { z } from "zod";
 import { toast } from "sonner";
 import { BookOpen, Clock, Download, FileText, Link2, PlayCircle, Radio, Video } from "lucide-react";
@@ -127,6 +130,24 @@ function ClassPage() {
   const [live, setLive] = useState(false);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
+  // Data saver: the student's own choice for this device (camera off, smaller video, a data counter).
+  const saver = useDataSaver();
+  const saverOn = useRef(false);
+  saverOn.current = saver.on;
+  const lastSuggested = useRef<number | null>(null);
+  const suggestSaver = useCallback(() => {
+    const now = Date.now();
+    if (
+      !shouldSuggestSaver({ saverOn: saverOn.current, lastSuggestedAt: lastSuggested.current, now })
+    )
+      return;
+    lastSuggested.current = now;
+    toast("Your connection looks weak", {
+      description: "Data saver keeps the class going with smaller video and less data.",
+      duration: 15000,
+      action: { label: "Turn on", onClick: () => saver.setOn(true) },
+    });
+  }, [saver]);
   // Attendance heartbeat: while connected to the live room, tell the server every 20 s (gaps up to 45 s still count).
   useEffect(() => {
     if (!roomUrl || !token || !connected) return;
@@ -332,6 +353,9 @@ function ClassPage() {
               url={roomUrl}
               onLeave={leaveLive}
               onConnectionChange={setConnected}
+              dataSaver={saver.on}
+              onDataSaverChange={saver.setOn}
+              onWeakConnection={suggestSaver}
               overlay={
                 rep.members ? (
                   <RepJoinNotices token={token} members={rep.members} reload={rep.reload} />
@@ -344,20 +368,38 @@ function ClassPage() {
           )}
           <Presentation token={token} current={presentation} />
           {live && (
-            <Button
-              variant="secondary"
-              onClick={joinLive}
-              className="surface-card grid h-auto grid-cols-[minmax(0,1fr)_auto] gap-3 whitespace-normal border-secondary bg-secondary p-4 text-left text-secondary-foreground sm:p-6"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <Video className="size-6 shrink-0" />
-                <div>
-                  <p className="text-sm font-bold uppercase">Your class is live</p>
-                  <p className="text-xl font-bold">Tap to join the video class</p>
+            <div className="grid gap-2">
+              <Button
+                variant="secondary"
+                onClick={joinLive}
+                className="surface-card grid h-auto grid-cols-[minmax(0,1fr)_auto] gap-3 whitespace-normal border-secondary bg-secondary p-4 text-left text-secondary-foreground sm:p-6"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Video className="size-6 shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold uppercase">Your class is live</p>
+                    <p className="text-xl font-bold">Tap to join the video class</p>
+                  </div>
                 </div>
-              </div>
-              <PlayCircle className="size-8 shrink-0" />
-            </Button>
+                <PlayCircle className="size-8 shrink-0" />
+              </Button>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-3 text-sm">
+                <Switch
+                  checked={saver.on}
+                  onCheckedChange={saver.setOn}
+                  aria-label="Data saver"
+                  className="mt-0.5 shrink-0"
+                />
+                <span className="min-w-0">
+                  <span className="block font-bold">Data saver</span>
+                  <span className="text-muted-foreground">
+                    Your camera starts off and video arrives in a smaller size, so the class uses
+                    less data.
+                    {saver.auto && " Turned on because your connection looks slow."}
+                  </span>
+                </span>
+              </label>
+            </div>
           )}
           {pop && (
             <Link

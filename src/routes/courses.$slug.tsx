@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, FileText, Lock, PlayCircle } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Brand } from "@/components/site/Brand";
 import { SITE } from "@/config/site";
 import { embedUrl, formatPrice } from "@/lib/courses";
 import { enrollInCourse, getCourseBySlug } from "@/lib/courses.functions";
+import { startCourseCheckout } from "@/lib/payments.functions";
 import { getSessionUser } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/courses/$slug")({
@@ -29,6 +31,7 @@ function CoursePage() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [buying, setBuying] = useState(false);
 
   // The server returns the course, its lessons (paid content withheld until enrolled) and your enrolment in one call.
   const course = useQuery({
@@ -63,7 +66,15 @@ function CoursePage() {
       navigate({ to: "/auth" });
       return;
     }
-    toast.info("Card checkout isn't available yet. Contact us and we'll help you get access.");
+    if (buying) return;
+    setBuying(true);
+    try {
+      const { url } = await startCourseCheckout({ data: { courseId: courseId! } });
+      window.location.assign(url); // Paystack's secure checkout page
+    } catch (e) {
+      setBuying(false);
+      toast.error(e instanceof Error ? e.message : "We couldn't start checkout. Please try again.");
+    }
   };
 
   if (course.isLoading) {
@@ -105,8 +116,8 @@ function CoursePage() {
                 <CheckCircle2 className="size-5" /> You have access
               </span>
             ) : isPaid ? (
-              <Button onClick={buy} className="chunky rounded-xl font-bold">
-                <CreditCard className="size-4" /> Buy this course
+              <Button onClick={buy} disabled={buying} className="chunky rounded-xl font-bold">
+                <CreditCard className="size-4" /> {buying ? "Opening secure checkout…" : "Buy this course"}
               </Button>
             ) : (
               <Button onClick={enrollFree} className="chunky rounded-xl font-bold">

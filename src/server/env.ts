@@ -26,6 +26,21 @@ const schema = z.object({
   CRON_SECRET: z.string().min(24).optional(),
   APP_URL: z.string().url().optional(),
   DAILY_API_KEY: z.string().min(1).optional(),
+  /** Paystack secret key (sk_test_… while testing, sk_live_… in production). Server-only. */
+  PAYSTACK_SECRET_KEY: z
+    .string()
+    .regex(/^sk_(test|live)_[A-Za-z0-9]+$/, "PAYSTACK_SECRET_KEY must look like sk_test_… or sk_live_…")
+    .optional(),
+  /** Code of the monthly Pro plan created in the Paystack dashboard (PLN_…). */
+  PAYSTACK_PRO_PLAN_CODE: z
+    .string()
+    .regex(/^PLN_[A-Za-z0-9]+$/, "PAYSTACK_PRO_PLAN_CODE must look like PLN_xxxxxxxx")
+    .optional(),
+  /** Optional webhook signing secret (whsec_…). Enables Paystack's newer, timestamped signature. */
+  PAYSTACK_WEBHOOK_SECRET: z
+    .string()
+    .regex(/^whsec_/, "PAYSTACK_WEBHOOK_SECRET must start with whsec_")
+    .optional(),
   AWS_ENDPOINT_URL_S3: z.string().url().optional(),
   AWS_ACCESS_KEY_ID: z.string().min(1).optional(),
   AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
@@ -57,6 +72,11 @@ export function serverEnv(): ServerEnv {
 
 const emptyToUndefined = (v: string | undefined) =>
   v === undefined || v.trim() === "" ? undefined : v.trim();
+
+/** Card payments need the secret key; Pro additionally needs the plan code. */
+export const paymentsConfigured = () => Boolean(serverEnv().PAYSTACK_SECRET_KEY);
+export const proCheckoutConfigured = () =>
+  Boolean(serverEnv().PAYSTACK_SECRET_KEY && serverEnv().PAYSTACK_PRO_PLAN_CODE);
 
 export const storageConfigured = () => {
   const e = serverEnv();

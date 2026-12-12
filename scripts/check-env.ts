@@ -38,6 +38,15 @@ if (env) {
   }
   if (!env.CRON_SECRET) warn("CRON_SECRET not set — the idle-class job will refuse to run");
   if (!env.DAILY_API_KEY) warn("DAILY_API_KEY not set — live video is disabled");
+  if (!env.PAYSTACK_SECRET_KEY) warn("PAYSTACK_SECRET_KEY not set — checkout is off (Pro and paid courses can't be bought)");
+  else {
+    ok(`Paystack ${env.PAYSTACK_SECRET_KEY.startsWith("sk_live_") ? "LIVE" : "TEST"} key present`);
+    if (!env.PAYSTACK_PRO_PLAN_CODE) warn("PAYSTACK_PRO_PLAN_CODE not set — paid courses work, but Pro checkout is off");
+    if (!env.PAYSTACK_WEBHOOK_SECRET) warn("PAYSTACK_WEBHOOK_SECRET not set — using Paystack's older X-Paystack-Signature (still secure; see docs/PAYMENTS.md)");
+    if (!env.APP_URL) warn("APP_URL not set — Paystack will send buyers back to this server's own address; set it to your public https URL");
+    else if (env.PAYSTACK_SECRET_KEY.startsWith("sk_live_") && !/^https:\/\//.test(env.APP_URL))
+      bad("APP_URL must be https:// when using a live Paystack key");
+  }
   if (storageConfigured()) ok("object storage credentials present");
   else warn("object storage not configured — file uploads are disabled");
 

@@ -7,14 +7,15 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmailCodeForm } from "@/components/auth/EmailCodeForm";
 import { ConsentCheckbox } from "@/components/legal/ConsentCheckbox";
 import { Brand } from "@/components/site/Brand";
 import {
   getSessionUser,
   rememberSignupConsent,
-  resendVerificationEmail,
   sendPasswordReset,
   signInWithEmail,
+  signInWithGoogle,
   signUpWithEmail,
 } from "@/lib/auth-client";
 import { SITE } from "@/config/site";
@@ -54,7 +55,10 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<null | "confirm" | "reset">(null);
+  const [sent, setSent] = useState<null | "reset">(null);
+  // Set while we're asking for the emailed code. `sendNow` = email a fresh one when the form opens
+  // (someone signing in who never confirmed); right after sign-up Neon has already sent one.
+  const [verify, setVerify] = useState<null | { email: string; sendNow: boolean }>(null);
   const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
@@ -64,6 +68,16 @@ function AuthPage() {
       })
       .catch(() => undefined);
   }, [navigate]);
+
+  // Google sent us back with a problem (cancelled, blocked, or the account couldn't be created).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("oauth_error")) return;
+    toast.error("Google sign-in didn't finish. Please try again, or use your email instead.");
+    params.delete("oauth_error");
+    const rest = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+  }, []);
 
   const friendlyError = (error: unknown) => {
     const details = typeof error === "object" && error !== null ? error as { message?: unknown; code?: unknown; status?: unknown } : undefined;
@@ -87,14 +101,38 @@ function AuthPage() {
     return message;
   };
 
-  const resend = async () => {
-    const parsedEmail = emailSchema.safeParse(email);
-    if (!parsedEmail.success) return;
+  // The code was right. Neon normally signs the person in at this point; if it didn't (or this page
+  // was reloaded), sign in with the password they just typed.
+  const finishVerification = async () => {
+    let user = await getSessionUser().catch(() => null);
+    if (!user && verify && password) {
+      const result = await signInWithEmail(verify.email, password);
+      if (result.ok) user = await getSessionUser().catch(() => null);
+    }
+    if (user) {
+      navigate({ to: "/dashboard", replace: true });
+      return;
+    }
+    setVerify(null);
+    setMode("signin");
+    setPassword("");
+    toast.success("Email confirmed. Please sign in.");
+  };
+
+  const google = async () => {
+    if (mode === "signup" && !agreed) {
+      toast.error("Please accept the Terms of Use and Privacy Policy first.");
+      return;
+    }
+    // New Google accounts are asked to accept the terms on first sign-in if they haven't here.
+    if (mode === "signup") rememberSignupConsent();
     setBusy(true);
-    const result = await resendVerificationEmail(parsedEmail.data, `${window.location.origin}/auth`);
-    setBusy(false);
-    if (result.ok) toast.success("Confirmation email sent again.");
-    else toast.error(friendlyError(result.message));
+    const result = await signInWithGoogle();
+    // On success the browser is already on its way to Google — leave the button disabled.
+    if (!result.ok) {
+      setBusy(false);
+      toast.error(friendlyError(result.message));
+    }
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -133,12 +171,17 @@ function AuthPage() {
         rememberSignupConsent();
         const user = await getSessionUser();
         if (!user) {
-          setSent("confirm");
+          setVerify({ email: parsedEmail.data, sendNow: false });
           return;
         }
         navigate({ to: "/dashboard", replace: true });
       } else {
         const result = await signInWithEmail(parsedEmail.data, password);
+        if (!result.ok && result.unverified) {
+          // Right password, but the email was never confirmed → ask for a code instead of failing.
+          setVerify({ email: parsedEmail.data, sendNow: true });
+          return;
+        }
         if (!result.ok) throw result;
         navigate({ to: "/dashboard", replace: true });
       }
@@ -149,6 +192,29 @@ function AuthPage() {
     }
   };
 
+  if (verify) {
+    return (
+      <div className="grid min-h-screen place-items-center confetti-bg px-4 py-6 sm:px-6 sm:py-12">
+        <div className="pop-in w-full max-w-md surface-card p-5 sm:p-8">
+          <EmailCodeForm email={verify.email} sendOnMount={verify.sendNow} onVerified={finishVerification}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setVerify(null);
+                setMode("signin");
+                setPassword("");
+              }}
+              className="h-10 w-full rounded-xl font-bold text-muted-foreground"
+            >
+              Back to sign in
+            </Button>
+          </EmailCodeForm>
+        </div>
+      </div>
+    );
+  }
+
   if (sent) {
     return (
       <div className="grid min-h-screen place-items-center confetti-bg px-4 py-6 sm:px-6 sm:py-12">
@@ -156,25 +222,12 @@ function AuthPage() {
           <MailCheck className="mx-auto size-12 text-primary" />
           <h1 className="mt-4 text-2xl font-bold">Check your inbox</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {sent === "confirm"
-              ? `We sent a confirmation link to ${email}. Click it to activate your tutor account, then sign in.`
-              : `If an account exists for ${email}, you'll receive a password reset link. Use it as soon as it arrives.`}
+            If an account exists for {email}, you'll receive a password reset link. Use it as soon as it arrives.
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
             Nothing yet? Check spam or promotions — delivery can take a minute.
           </p>
           <div className="mt-6 space-y-2">
-            {sent === "confirm" && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={resend}
-                className="h-11 w-full rounded-xl font-bold"
-              >
-                Resend confirmation email
-              </Button>
-            )}
             <Button
               type="button"
               onClick={() => {
@@ -268,6 +321,26 @@ function AuthPage() {
           </Button>
         </form>
 
+        {mode !== "forgot" && (
+          <>
+            <div className="my-5 flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={google}
+              disabled={busy || (mode === "signup" && !agreed)}
+              className="h-12 w-full gap-3 rounded-xl border-2 text-base font-bold"
+            >
+              <GoogleMark />
+              {mode === "signup" ? "Sign up with Google" : "Continue with Google"}
+            </Button>
+          </>
+        )}
+
         {mode === "signin" && (
           <button
             type="button"
@@ -287,5 +360,17 @@ function AuthPage() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Google's four-colour "G" — brand colours are fixed by Google's guidelines, not by our theme. */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="size-5">
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" />
+      <path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z" />
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+    </svg>
   );
 }

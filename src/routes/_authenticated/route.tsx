@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useNavigate } from "@tanstack/react-
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { VerifyEmailGate } from "@/components/auth/VerifyEmailGate";
 import { LegalGate } from "@/components/legal/LegalGate";
 import { Button } from "@/components/ui/button";
 import { ME_KEY, useMe } from "@/hooks/usePlan";
@@ -26,6 +27,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 function AuthedLayout() {
   const me = useMe();
+  const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -46,6 +48,12 @@ function AuthedLayout() {
         .catch(() => undefined);
     }
   }, [needsAcceptance, queryClient]);
+
+  // Email not confirmed yet: the session says so, or the server refused the request for that reason.
+  const needsEmailVerification =
+    user.emailVerified === false ||
+    (me.error instanceof Error && me.error.message === "EMAIL_NOT_VERIFIED");
+  if (needsEmailVerification) return <VerifyEmailGate email={user.email} />;
 
   if (me.isLoading)
     return (

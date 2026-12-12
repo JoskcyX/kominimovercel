@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Eye, EyeOff, FileText, Link2, MonitorPlay, Plus, Square, Trash2, Upload, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, EyeOff, FileText, Link2, MonitorPlay, Plus, Square, Download, Trash2, Upload, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  addResource, deleteResource, listResources, presentResource, setResourceVisible,
-} from "@/lib/classes.functions";
+  addResource, deleteResource, listResources, presentResource, setResourceVisible, setResourceDownloadable } from "@/lib/classes.functions";
 import { confirmUpload, createUploadUrl, getTutorFileUrl } from "@/lib/files.functions";
 import { embedUrl } from "@/lib/courses";
 import { PdfPage, isPdf } from "@/components/PdfPage";
 
 type Kind = "link" | "note" | "video" | "document";
-type Res = { id: string; title: string; kind: Kind; url: string | null; body: string; visible: boolean };
+type Res = { id: string; title: string; kind: Kind; url: string | null; body: string; visible: boolean; downloadable: boolean };
 
 /** Resolves a resource to something the browser can open: plain https links as-is, uploaded files via a short-lived signed URL. */
 export function useFileUrl(res: { id: string; url: string | null } | null) {
@@ -72,6 +71,7 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
   const [body, setBody] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [allowDownload, setAllowDownload] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Res | null>(null);
 
@@ -84,7 +84,7 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
         const slot = await createUploadUrl({ data: { classId, filename: file.name, contentType, size: file.size } });
         const put = await fetch(slot.uploadUrl, { method: "PUT", headers: { "Content-Type": slot.contentType }, body: file });
         if (!put.ok) throw new Error("The upload didn't complete. Please try again.");
-        await confirmUpload({ data: { classId, key: slot.key, title: name, visible: !hidden } });
+        await confirmUpload({ data: { classId, key: slot.key, title: name, visible: !hidden, downloadable: allowDownload } });
         return;
       }
       const link = url.trim() || null;
@@ -92,7 +92,7 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
       if (kind === "video" && !link) throw new Error("Upload a video or paste a link");
       await addResource({ data: { classId, title: name, kind, url: link, body: body.trim(), visible: !hidden } });
     },
-    onSuccess: () => { setTitle(""); setUrl(""); setBody(""); setFile(null); inv(); toast.success("Material added"); },
+    onSuccess: () => { setTitle(""); setUrl(""); setBody(""); setFile(null); setAllowDownload(false); inv(); toast.success("Material added"); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Upload failed"),
   });
   const del = useMutation({
@@ -103,6 +103,11 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
   const toggle = useMutation({
     mutationFn: async (r: Res) => { await setResourceVisible({ data: { id: r.id, visible: !r.visible } }); },
     onSuccess: inv,
+  });
+  const toggleDownload = useMutation({
+    mutationFn: async (r: Res) => { await setResourceDownloadable({ data: { id: r.id, downloadable: !r.downloadable } }); },
+    onSuccess: (_d, r) => { inv(); toast.success(r.downloadable ? "Students can no longer download this file" : "Students can now download this file"); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not change this setting. Please try again."),
   });
   const present = useMutation({
     mutationFn: async (v: { id: string | null; page: number }) => { await presentResource({ data: { classId, resourceId: v.id, page: v.page } }); },
@@ -167,6 +172,9 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
         {(kind === "link" || (kind === "video" && !file)) && <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={kind === "video" ? "…or paste a YouTube/Vimeo link" : "https://…"} />}
         <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Notes (optional)" />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /> Keep hidden from students for now</label>
+        {file && (kind === "video" || kind === "document") && (
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Allow students to download this file to their devices</label>
+        )}
         <Button disabled={add.isPending} className="rounded-full font-bold"><Plus className="size-4" /> {add.isPending ? "Uploading…" : "Add material"}</Button>
       </form>
 
@@ -178,12 +186,20 @@ export function ClassMaterials({ classId, presentingId, presentingPage }: { clas
                 {r.kind === "video" ? <Video className="size-4 text-primary" /> : r.kind === "link" ? <Link2 className="size-4 text-primary" /> : <FileText className="size-4 text-primary" />}
                 {r.title}
                 <span className={`shrink-0 text-xs ${r.visible ? "text-secondary" : "text-muted-foreground"}`}>{r.visible ? "· visible" : "· hidden"}</span>
+                {r.downloadable && <span className="shrink-0 text-xs text-secondary">· downloadable</span>}
               </Button>
               <div className="flex flex-wrap items-center gap-1">
                 {r.kind === "document" && isPdf(r.url) && (
                   <Button size="sm" variant={presentingId === r.id ? "default" : "outline"} onClick={() => present.mutate({ id: r.id, page: 1 })}><MonitorPlay className="size-4" /> Present</Button>
                 )}
                 <Button size="icon" variant="ghost" onClick={() => setOpen(open === r.id ? null : r.id)} aria-label={`View ${r.title}`}><Eye className="size-4" /></Button>
+                {r.url?.startsWith("storage:") && (
+                  <Button size="icon" variant={r.downloadable ? "default" : "ghost"} disabled={toggleDownload.isPending} onClick={() => toggleDownload.mutate(r)}
+                    aria-pressed={r.downloadable} aria-label={r.downloadable ? "Downloads allowed — click to stop students downloading" : "Downloads off — click to let students download"}
+                    title={r.downloadable ? "Students can download this file" : "Students cannot download this file"}>
+                    <Download className="size-4" />
+                  </Button>
+                )}
                 <Button size="icon" variant="ghost" onClick={() => toggle.mutate(r)} aria-label={r.visible ? "Hide from students" : "Show to students"}>
                   {r.visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
                 </Button>

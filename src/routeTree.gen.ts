@@ -31,7 +31,9 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedCourseCourseIdRouteImport } from './routes/_authenticated/course.$courseId'
 import { Route as AuthenticatedManageClassClassIdRouteImport } from './routes/_authenticated/manage-class.$classId'
+import { Route as AuthenticatedPaymentCompleteRouteImport } from './routes/_authenticated/payment.complete'
 import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as ApiPublicJobsCloseIdleClassesRouteImport } from './routes/api/public/jobs/close-idle-classes'
 
 const IndexRoute = IndexRouteImport.update({
@@ -145,11 +147,23 @@ const AuthenticatedManageClassClassIdRoute =
     path: '/manage-class/$classId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPaymentCompleteRoute =
+  AuthenticatedPaymentCompleteRouteImport.update({
+    id: '/payment/complete',
+    path: '/payment/complete',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedQuizQuizIdRoute = AuthenticatedQuizQuizIdRouteImport.update({
   id: '/quiz/$quizId',
   path: '/quiz/$quizId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack-webhook',
+    path: '/api/public/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsCloseIdleClassesRoute =
   ApiPublicJobsCloseIdleClassesRouteImport.update({
     id: '/api/public/jobs/close-idle-classes',
@@ -178,7 +192,9 @@ export interface FileRoutesByFullPath {
   '/courses/': typeof CoursesIndexRoute
   '/course/$courseId': typeof AuthenticatedCourseCourseIdRoute
   '/manage-class/$classId': typeof AuthenticatedManageClassClassIdRoute
+  '/payment/complete': typeof AuthenticatedPaymentCompleteRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/jobs/close-idle-classes': typeof ApiPublicJobsCloseIdleClassesRoute
 }
@@ -203,7 +219,9 @@ export interface FileRoutesByTo {
   '/courses': typeof CoursesIndexRoute
   '/course/$courseId': typeof AuthenticatedCourseCourseIdRoute
   '/manage-class/$classId': typeof AuthenticatedManageClassClassIdRoute
+  '/payment/complete': typeof AuthenticatedPaymentCompleteRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/jobs/close-idle-classes': typeof ApiPublicJobsCloseIdleClassesRoute
 }
@@ -230,7 +248,9 @@ export interface FileRoutesById {
   '/courses/': typeof CoursesIndexRoute
   '/_authenticated/course/$courseId': typeof AuthenticatedCourseCourseIdRoute
   '/_authenticated/manage-class/$classId': typeof AuthenticatedManageClassClassIdRoute
+  '/_authenticated/payment/complete': typeof AuthenticatedPaymentCompleteRoute
   '/_authenticated/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/jobs/close-idle-classes': typeof ApiPublicJobsCloseIdleClassesRoute
 }
@@ -257,7 +277,9 @@ export interface FileRouteTypes {
     | '/courses/'
     | '/course/$courseId'
     | '/manage-class/$classId'
+    | '/payment/complete'
     | '/quiz/$quizId'
+    | '/api/public/paystack-webhook'
     | '/admin/'
     | '/api/public/jobs/close-idle-classes'
   fileRoutesByTo: FileRoutesByTo
@@ -282,7 +304,9 @@ export interface FileRouteTypes {
     | '/courses'
     | '/course/$courseId'
     | '/manage-class/$classId'
+    | '/payment/complete'
     | '/quiz/$quizId'
+    | '/api/public/paystack-webhook'
     | '/admin'
     | '/api/public/jobs/close-idle-classes'
   id:
@@ -308,7 +332,9 @@ export interface FileRouteTypes {
     | '/courses/'
     | '/_authenticated/course/$courseId'
     | '/_authenticated/manage-class/$classId'
+    | '/_authenticated/payment/complete'
     | '/_authenticated/quiz/$quizId'
+    | '/api/public/paystack-webhook'
     | '/_authenticated/admin/'
     | '/api/public/jobs/close-idle-classes'
   fileRoutesById: FileRoutesById
@@ -329,6 +355,7 @@ export interface RootRouteChildren {
   CoursesSlugRoute: typeof CoursesSlugRoute
   JoinCodeRoute: typeof JoinCodeRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicJobsCloseIdleClassesRoute: typeof ApiPublicJobsCloseIdleClassesRoute
 }
 
@@ -488,12 +515,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedManageClassClassIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payment/complete': {
+      id: '/_authenticated/payment/complete'
+      path: '/payment/complete'
+      fullPath: '/payment/complete'
+      preLoaderRoute: typeof AuthenticatedPaymentCompleteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/quiz/$quizId': {
       id: '/_authenticated/quiz/$quizId'
       path: '/quiz/$quizId'
       fullPath: '/quiz/$quizId'
       preLoaderRoute: typeof AuthenticatedQuizQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/paystack-webhook': {
+      id: '/api/public/paystack-webhook'
+      path: '/api/public/paystack-webhook'
+      fullPath: '/api/public/paystack-webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/close-idle-classes': {
       id: '/api/public/jobs/close-idle-classes'
@@ -512,6 +553,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUpgradeRoute: typeof AuthenticatedUpgradeRoute
   AuthenticatedCourseCourseIdRoute: typeof AuthenticatedCourseCourseIdRoute
   AuthenticatedManageClassClassIdRoute: typeof AuthenticatedManageClassClassIdRoute
+  AuthenticatedPaymentCompleteRoute: typeof AuthenticatedPaymentCompleteRoute
   AuthenticatedQuizQuizIdRoute: typeof AuthenticatedQuizQuizIdRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
@@ -523,6 +565,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUpgradeRoute: AuthenticatedUpgradeRoute,
   AuthenticatedCourseCourseIdRoute: AuthenticatedCourseCourseIdRoute,
   AuthenticatedManageClassClassIdRoute: AuthenticatedManageClassClassIdRoute,
+  AuthenticatedPaymentCompleteRoute: AuthenticatedPaymentCompleteRoute,
   AuthenticatedQuizQuizIdRoute: AuthenticatedQuizQuizIdRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
@@ -546,6 +589,7 @@ const rootRouteChildren: RootRouteChildren = {
   CoursesSlugRoute: CoursesSlugRoute,
   JoinCodeRoute: JoinCodeRoute,
   CoursesIndexRoute: CoursesIndexRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicJobsCloseIdleClassesRoute: ApiPublicJobsCloseIdleClassesRoute,
 }
 export const routeTree = rootRouteImport

@@ -382,6 +382,21 @@ export const setResourceVisible = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Lecturer switch: may students download this uploaded file? (Links and notes have nothing to download.) */
+export const setResourceDownloadable = createServerFn({ method: "POST" })
+  .middleware([tutor])
+  .inputValidator(z.object({ id: uuid, downloadable: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    const { withDb, sql, AppError } = await K();
+    const changed = await withDb({ userId: context.actor.userId }, (tx) =>
+      tx.exec(
+        sql`UPDATE public.class_resources SET downloadable = ${data.downloadable} WHERE id = ${data.id} AND url LIKE 'storage:%'`,
+      ),
+    );
+    if (!changed) throw new AppError("NOT_FOUND", "Only uploaded files can be made downloadable.");
+    return { ok: true };
+  });
+
 export const deleteResource = createServerFn({ method: "POST" })
   .middleware([tutor])
   .inputValidator(z.object({ id: uuid }))

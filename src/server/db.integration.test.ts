@@ -407,6 +407,75 @@ d("database security model", () => {
     });
   });
 
+  describe("downloadable materials (the lecturer decides what students may save)", () => {
+    const owner = randomUUID();
+    let cid = "";
+    let member = "";
+    const res = { file: "", hidden: "", link: "" };
+
+    it("downloads are off by default, and a student can't get a download link until the lecturer allows it", async () => {
+      await rows(owner, "SELECT * FROM app.touch_profile('dl@x.dev','Lecturer')");
+      const [c] = await rows(
+        owner,
+        "INSERT INTO public.classes (tutor_id,title,join_code,admit_mode,member_limit) VALUES ($1,'DL','DLCLS2','auto',50) RETURNING id",
+        [owner],
+      );
+      cid = c?.id;
+      const ins = async (name: string, url: string, visible = true) =>
+        (
+          await rows(
+            owner,
+            "INSERT INTO public.class_resources (class_id,title,kind,url,visible) VALUES ($1,$2,'document',$3,$4) RETURNING id",
+            [cid, name, url, visible],
+          )
+        )[0]?.id as string;
+      res.file = await ins("Week 1 slides", "storage:" + cid + "/abc-slides.pdf");
+      res.hidden = await ins("Hidden file", "storage:" + cid + "/abc-hidden.pdf", false);
+      res.link = await ins("A link", "https://x.dev/a");
+      const r = await rows(
+        null,
+        "SELECT * FROM public.request_class_join($1,'Ada','08031110000','v')",
+        [cid],
+      );
+      member = r[0]?.member_id;
+
+      const dl = (id: string) =>
+        rows(null, "SELECT * FROM public.class_file_download($1,$2)", [member, id]);
+      expect(await dl(res.file)).toHaveLength(0); // default: not allowed
+
+      await rows(
+        owner,
+        "UPDATE public.class_resources SET downloadable = true WHERE id = ANY($1)",
+        [[res.file, res.hidden, res.link]],
+      );
+      const [ok] = await dl(res.file);
+      expect(ok?.storage_key).toBe(cid + "/abc-slides.pdf");
+      expect(ok?.title).toBe("Week 1 slides");
+      expect(await dl(res.hidden)).toHaveLength(0); // hidden files never download
+      expect(await dl(res.link)).toHaveLength(0); // external links aren't ours to serve
+    });
+
+    it("someone who isn't an approved member of the class gets nothing, and the snapshot only flags real uploads", async () => {
+      expect(
+        await rows(null, "SELECT * FROM public.class_file_download($1,$2)", [
+          randomUUID(),
+          res.file,
+        ]),
+      ).toHaveLength(0);
+      const [snap] = await rows(null, "SELECT public.class_snapshot($1) AS s", [member]);
+      const flags = Object.fromEntries(snap.s.resources.map((r: any) => [r.title, r.downloadable]));
+      expect(flags["Week 1 slides"]).toBe(true);
+      expect(flags["A link"]).toBe(false);
+      expect(flags["Hidden file"]).toBeUndefined();
+      await rows(owner, "UPDATE public.class_resources SET downloadable = false WHERE id = $1", [
+        res.file,
+      ]);
+      expect(
+        await rows(null, "SELECT * FROM public.class_file_download($1,$2)", [member, res.file]),
+      ).toHaveLength(0); // switching it off takes effect immediately
+    });
+  });
+
   describe("performance functions (behaviour must match the slow versions they replaced)", () => {
     const owner = randomUUID();
     let cid = "";

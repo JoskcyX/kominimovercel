@@ -68,6 +68,8 @@ export const confirmUpload = createServerFn({ method: "POST" })
       key: z.string().max(300),
       title: z.string().trim().max(200),
       visible: z.boolean(),
+      /** Lecturer's choice: may students save a copy of this file to their own device? Off unless asked. */
+      downloadable: z.boolean().default(false),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -101,8 +103,8 @@ export const confirmUpload = createServerFn({ method: "POST" })
           sql`SELECT count(*) FROM public.class_resources WHERE class_id = ${data.classId}`,
         )) ?? 0,
       );
-      await tx.exec(sql`INSERT INTO public.class_resources (class_id, title, kind, url, body, order_index, visible)
-        VALUES (${data.classId}, ${data.title || "Untitled"}, ${kind}::public.class_resource_kind, ${"storage:" + data.key}, '', ${order}, ${data.visible})`);
+      await tx.exec(sql`INSERT INTO public.class_resources (class_id, title, kind, url, body, order_index, visible, downloadable)
+        VALUES (${data.classId}, ${data.title || "Untitled"}, ${kind}::public.class_resource_kind, ${"storage:" + data.key}, '', ${order}, ${data.visible}, ${data.downloadable})`);
     });
     return { ok: true };
   });

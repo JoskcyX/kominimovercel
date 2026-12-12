@@ -46,6 +46,7 @@ export type ResourceRow = {
   body: string;
   order_index: number;
   visible: boolean;
+  downloadable: boolean;
   created_at: string;
 };
 export type RosterRow = { id: string; class_id: string; identifier: string; created_at: string };

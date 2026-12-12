@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePolling } from "@/hooks/usePolling";
 import { z } from "zod";
 import { toast } from "sonner";
-import { BookOpen, Clock, FileText, Link2, PlayCircle, Radio, Video } from "lucide-react";
+import { BookOpen, Clock, Download, FileText, Link2, PlayCircle, Radio, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { SITE } from "@/config/site";
 import { joinLiveClass } from "@/lib/live.functions";
 import {
   getClassPublic,
+  getMemberDownloadUrl,
   getMemberFileUrl,
   getMemberHome,
   heartbeat,
@@ -77,6 +78,8 @@ type Resource = {
   kind: "link" | "note" | "video" | "document";
   url: string | null;
   body: string;
+  /** The lecturer allows students to save a copy of this uploaded file. */
+  downloadable?: boolean;
 };
 type ClassQuiz = {
   quiz_id: string;
@@ -436,10 +439,18 @@ function ClassPage() {
                     {r.title}
                   </p>
                   {r.url && r.kind === "video" && (
-                    <VideoPlayer token={token} resourceId={r.id} url={r.url} />
+                    <VideoPlayer
+                      token={token}
+                      resourceId={r.id}
+                      url={r.url}
+                      allowDownload={!!r.downloadable}
+                    />
                   )}
                   {r.url && r.kind === "document" && (
                     <DocView token={token} resourceId={r.id} url={r.url} />
+                  )}
+                  {r.downloadable && r.url?.startsWith("storage:") && (
+                    <DownloadButton token={token} resourceId={r.id} />
                   )}
                   {r.url && r.kind === "link" && (
                     <a
@@ -463,6 +474,39 @@ function ClassPage() {
         </div>
       )}
     </Shell>
+  );
+}
+
+/** Saves the file to the student's device. Only rendered when the lecturer has allowed it; the server checks again. */
+function DownloadButton({ token, resourceId }: { token: string; resourceId: string }) {
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const { url } = await getMemberDownloadUrl({ data: { token, resourceId } });
+      // The link carries "Content-Disposition: attachment", so the browser saves it and the page stays put.
+      const a = document.createElement("a");
+      a.href = url;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      toast.error("Couldn't download this file. The lecturer may have turned downloads off.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-2 rounded-full"
+      disabled={busy}
+      onClick={save}
+    >
+      <Download className="size-4" /> {busy ? "Preparing…" : "Download"}
+    </Button>
   );
 }
 
@@ -559,10 +603,12 @@ function VideoPlayer({
   token,
   resourceId,
   url,
+  allowDownload = false,
 }: {
   token: string;
   resourceId: string;
   url: string;
+  allowDownload?: boolean;
 }) {
   const [src, setSrc] = useState<string | null>(null);
   const uploaded = url.startsWith("storage:");
@@ -577,9 +623,9 @@ function VideoPlayer({
       <video
         src={src}
         controls
-        controlsList="nodownload"
+        controlsList={allowDownload ? undefined : "nodownload"}
         className="mt-2 w-full rounded-xl"
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
       />
     ) : (
       <p className="mt-2 text-sm text-muted-foreground">Loading video…</p>

@@ -59,16 +59,49 @@ export async function presignPut(key: string, contentType: string): Promise<stri
   return signed.url;
 }
 
+/**
+ * Content-Disposition header value. HTTP headers can't carry arbitrary Unicode, so we send a plain
+ * ASCII fallback plus the RFC 5987 `filename*` form that modern browsers prefer.
+ */
+export function contentDisposition(type: "inline" | "attachment", name: string): string {
+  const clean =
+    [...name]
+      .filter(
+        (ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127 && !'"\\/:*?<>|'.includes(ch),
+      )
+      .join("")
+      .trim()
+      .slice(0, 150) || "file";
+  const ascii = clean.replace(/[^\x20-\x7e]/g, "_");
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(clean)}`;
+}
+
 export async function presignGet(key: string, downloadName?: string): Promise<string> {
   const url = new URL(objectUrl(key));
   url.searchParams.set("X-Amz-Expires", String(GET_EXPIRY));
   if (downloadName)
     url.searchParams.set(
       "response-content-disposition",
-      `inline; filename="${downloadName.replace(/["\\\r\n]/g, "")}"`,
+      contentDisposition("inline", downloadName),
     );
   const signed = await client().sign(url.toString(), { method: "GET", aws: { signQuery: true } });
   return signed.url;
+}
+
+/** A short-lived link that makes the browser SAVE the file (instead of showing it) under `filename`. */
+export async function presignDownload(key: string, filename: string): Promise<string> {
+  const url = new URL(objectUrl(key));
+  url.searchParams.set("X-Amz-Expires", String(GET_EXPIRY));
+  url.searchParams.set("response-content-disposition", contentDisposition("attachment", filename));
+  const signed = await client().sign(url.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
+
+/** Title + the original file's extension, e.g. ("Week 3 slides", "<classId>/<uuid>-slides.pdf") → "Week 3 slides.pdf". */
+export function downloadFilename(title: string, key: string): string {
+  const ext = /\.[A-Za-z0-9]{1,10}$/.exec(key)?.[0] ?? "";
+  const base = title.trim() || "material";
+  return base.toLowerCase().endsWith(ext.toLowerCase()) ? base : base + ext;
 }
 
 /** Size and type as the storage service actually sees them (never trust the browser's claim). */

@@ -8,7 +8,7 @@ The browser never reaches the database. Every call is a server function that fir
 
 | Area | What we do | Where |
 | --- | --- | --- |
-| Authentication | JWT verified on every call: EdDSA only, issuer + audience pinned, keys from Neon's JWKS, `sub` must be a UUID | `src/server/auth.ts` |
+| Authentication | JWT verified on every call: EdDSA only, issuer + audience pinned, keys from Neon's JWKS, `sub` must be a UUID; accounts marked email-unverified are refused (and no profile is created for them) | `src/server/auth.ts` |
 | Authorisation | `WHERE tutor_id = caller` **and** RLS; role middleware **and** `app.require_admin()` in SQL | `src/lib/*.functions.ts`, `db/migrations` |
 | Least privilege | `app_runtime`: no login-superuser, no `BYPASSRLS`, no role memberships; column-level `UPDATE` grants; `EXECUTE` revoked from `PUBLIC` | `0001`–`0006` |
 | SQL injection | Tagged-template `sql` → every value is a `$n` parameter; column names only from allow-lists | `src/server/db.ts` |
@@ -58,7 +58,8 @@ The browser never reaches the database. Every call is a server function that fir
 - [ ] Lawyer reviewed Terms + Privacy; entity, address, contact email set (`VITE_*`)
 - [ ] `npm run check:env` is green in production
 - [ ] `app_runtime` created with SQL (not the console) and used in `DATABASE_URL`
-- [ ] Neon Auth: trusted origins set, email verification on
+- [ ] Neon Auth: trusted origins set, **require email verification on** (method: verification code), "send on sign-in" off — see `docs/SETUP-NEON.md` §2a
+- [ ] Google sign-in: own OAuth credentials (not the shared dev ones), redirect URI `{NEON_AUTH_BASE_URL}/callback/google`, consent screen published — §2b
 - [ ] `npm run storage:cors` run for the production origin only
 - [ ] `SESSION_SECRET` and `CRON_SECRET` are fresh random values (not reused)
 - [ ] First admin granted; admin page loads for you and **404/redirects** for a normal account

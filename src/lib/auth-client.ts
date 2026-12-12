@@ -25,18 +25,31 @@ async function make() {
 }
 const auth = () => (client ??= make());
 
-export type AuthUser = { id: string; email: string; name: string };
-export type AuthResult = { ok: true } | { ok: false; message: string };
+import { isUnverifiedError } from "@/lib/auth-errors";
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  /** false ONLY when the service says the email isn't confirmed yet (Google accounts are always true). */
+  emailVerified: boolean;
+};
+export type AuthResult =
+  | { ok: true }
+  | { ok: false; message: string; /** the person must confirm their email first */ unverified?: boolean };
 
 const fail = (e: unknown, fallback = "Something went wrong. Please try again."): AuthResult => ({
   ok: false,
   message: (e as { message?: string } | null)?.message || fallback,
+  ...(isUnverifiedError(e) ? { unverified: true } : {}),
 });
 
 export async function getSessionUser(): Promise<AuthUser | null> {
   const { data } = await (await auth()).getSession();
   const u = data?.user;
-  return u ? { id: u.id, email: u.email, name: u.name ?? "" } : null;
+  return u
+    ? { id: u.id, email: u.email, name: u.name ?? "", emailVerified: u.emailVerified !== false }
+    : null;
 }
 
 /* Short-lived JWT sent to our server functions. Cached until shortly before it expires. */
@@ -80,6 +93,54 @@ export async function signUpWithEmail(
     return error ? fail(error, "We couldn't create your account.") : { ok: true };
   } catch (e) {
     return fail(e);
+  }
+}
+
+/**
+ * Continue with Google. The browser leaves for Google's consent page and comes back to /dashboard
+ * (or /auth with an error flag). Google vouches for the email address, so these accounts arrive
+ * already verified.
+ */
+export async function signInWithGoogle(): Promise<AuthResult> {
+  try {
+    const origin = window.location.origin;
+    const { error } = await (await auth()).signIn.social({
+      provider: "google",
+      callbackURL: `${origin}/dashboard`,
+      newUserCallbackURL: `${origin}/dashboard`,
+      errorCallbackURL: `${origin}/auth?oauth_error=1`,
+    });
+    tokenCache = null;
+    return error ? fail(error, "We couldn't start Google sign-in.") : { ok: true };
+  } catch (e) {
+    return fail(e, "We couldn't start Google sign-in.");
+  }
+}
+
+/** Email a fresh verification code (replaces any earlier one). */
+export async function sendVerificationCode(email: string): Promise<AuthResult> {
+  try {
+    const { error } = await (await auth()).emailOtp.sendVerificationOtp({
+      email,
+      type: "email-verification",
+    });
+    return error ? fail(error, "We couldn't send a code. Please try again.") : { ok: true };
+  } catch (e) {
+    return fail(e, "We couldn't send a code. Please try again.");
+  }
+}
+
+/** Check the code from the email. On success the account is verified (and may be signed in). */
+export async function verifyEmailCode(
+  email: string,
+  otp: string,
+): Promise<AuthResult | { ok: false; message: string; error: unknown }> {
+  try {
+    const { error } = await (await auth()).emailOtp.verifyEmail({ email, otp });
+    tokenCache = null;
+    return error ? { ok: false, message: error.message ?? "", error } : { ok: true };
+  } catch (e) {
+    return { ok: false, message: (e as Error)?.message ?? "", error: e };
   }
 }
 

@@ -158,6 +158,6 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "When can I pay for Pro?",
-    a: "Card checkout is being connected. Until then, get in touch and we'll set you up — and anything marked “Coming soon” is on the way.",
+    a: "Payments are handled securely by Paystack — pay by card, bank transfer or USSD. Pro renews monthly and you can cancel any time from the Upgrade page; you keep Pro until the month you've paid for ends. Anything marked “Coming soon” is on the way.",
   },
 ];

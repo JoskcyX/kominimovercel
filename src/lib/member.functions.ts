@@ -81,6 +81,8 @@ type Snapshot = {
     url: string | null;
     body: string;
     order_index: number;
+    /** The lecturer allows students to save a copy of this file. */
+    downloadable: boolean;
   }[];
   quizzes: {
     quiz_id: string;
@@ -174,6 +176,31 @@ export const getMemberFileUrl = createServerFn({ method: "GET" })
     );
     if (!key) throw new AppError("NOT_FOUND", "That file isn't available.");
     return { url: await presignGet(key) };
+  });
+
+/**
+ * A link that saves the file to the student's device. Unlike getMemberFileUrl (which only lets a
+ * student VIEW), this works only when the lecturer has switched downloads on for that material;
+ * the check is made in the database on every request.
+ */
+export const getMemberDownloadUrl = createServerFn({ method: "GET" })
+  .middleware([anonymous])
+  .inputValidator(tokenInput.extend({ resourceId: uuid }))
+  .handler(async ({ data }) => {
+    const { withDb, sql, AppError } = await K();
+    const { presignDownload, downloadFilename } = await import("@/server/storage");
+    const memberId = await member(data.token);
+    const rows = await withDb({}, (tx) =>
+      tx.all<{ storage_key: string; title: string }>(
+        sql`SELECT * FROM public.class_file_download(${memberId}, ${data.resourceId})`,
+      ),
+    );
+    const file = rows[0];
+    if (!file)
+      throw new AppError("FORBIDDEN", "The lecturer hasn't allowed downloading this file.");
+    return {
+      url: await presignDownload(file.storage_key, downloadFilename(file.title, file.storage_key)),
+    };
   });
 
 /** Attendance heartbeat (about every 15 s while the student is in the live room). */

@@ -42,7 +42,7 @@ export const authed = createMiddleware({ type: "function" })
   .server(async ({ next }) => {
     const [
       { getRequest },
-      { bearerFrom, verifyAccessToken },
+      { bearerFrom, verifyAccessToken, assertEmailVerified },
       { withDb, sql },
       { LEGAL_VERSIONS },
       { clientIp, hashValue },
@@ -60,6 +60,7 @@ export const authed = createMiddleware({ type: "function" })
       throw new AppError("UNAUTHENTICATED", "UNAUTHENTICATED");
     }
     const user = await verifyAccessToken(token); // the token is verified on EVERY request
+    assertEmailVerified(user); // unverified email → nothing, and no profile is created for it
     const { getCachedActor, setCachedActor } = await import("@/server/actor-cache");
     let base = getCachedActor(user.id);
     if (!base) {

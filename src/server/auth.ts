@@ -30,7 +30,13 @@ function keys() {
   return { jwks, issuers: [...new Set([origin, base])] };
 }
 
-export type VerifiedUser = { id: string; email: string | null; name: string | null };
+export type VerifiedUser = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  /** true / false as reported by Neon Auth; null if the token doesn't say (older tokens). */
+  emailVerified: boolean | null;
+};
 
 export async function verifyAccessToken(
   token: string,
@@ -50,9 +56,36 @@ export async function verifyAccessToken(
       id,
       email: typeof payload["email"] === "string" ? (payload["email"] as string) : null,
       name: typeof payload["name"] === "string" ? (payload["name"] as string) : null,
+      emailVerified: emailVerifiedClaim(payload),
     };
   } catch {
     throw new AppError("UNAUTHENTICATED", "UNAUTHENTICATED");
+  }
+}
+
+/** Better Auth calls it `emailVerified`; OpenID-style tokens call it `email_verified`. */
+function emailVerifiedClaim(payload: JWTPayload): boolean | null {
+  const v = payload["emailVerified"] ?? payload["email_verified"];
+  return typeof v === "boolean" ? v : null;
+}
+
+let warnedNoClaim = false;
+
+/**
+ * Second lock behind Neon's own "require email verification" setting: an account whose email is
+ * explicitly marked unverified gets NOTHING from our API (no profile is even created for it), so
+ * the rule holds even if that console setting is off or a session pre-dates it.
+ *
+ * Google sign-ins arrive already verified. If a token carries no verification claim at all we can't
+ * tell, so we let it through and rely on Neon's setting — and say so once in the logs.
+ */
+export function assertEmailVerified(user: Pick<VerifiedUser, "emailVerified">): void {
+  if (user.emailVerified === false) throw new AppError("EMAIL_NOT_VERIFIED", "EMAIL_NOT_VERIFIED");
+  if (user.emailVerified === null && !warnedNoClaim) {
+    warnedNoClaim = true;
+    console.warn(
+      "[auth] sign-in token has no emailVerified claim — relying on Neon Auth's 'require email verification' setting.",
+    );
   }
 }
 

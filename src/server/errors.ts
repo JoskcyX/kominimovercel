@@ -7,6 +7,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "SUSPENDED"
   | "LEGAL_REQUIRED"
+  | "EMAIL_NOT_VERIFIED"
   | "RATE_LIMITED"
   | "NOT_FOUND"
   | "INVALID"
@@ -43,6 +44,12 @@ const DB_MESSAGES: Record<string, [ErrorCode, string]> = {
   class_not_found: ["NOT_FOUND", "We couldn't find that class."],
   course_not_found: ["NOT_FOUND", "We couldn't find that course."],
   payment_required: ["CONFLICT", "This course needs payment before you can enrol."],
+  payment_not_required: ["CONFLICT", "This course is free — you can enrol without paying."],
+  already_pro: ["CONFLICT", "You're already on the Pro plan."],
+  already_enrolled: ["CONFLICT", "You already have access to this course."],
+  own_course: ["INVALID", "This is your own course — you already have full access."],
+  currency_unsupported: ["INVALID", "Card payment isn't available in this course's currency yet."],
+  invalid_amount: ["INVALID", "That payment amount isn't valid."],
   forbidden: ["FORBIDDEN", "You don't have permission to do that."],
   "not authorized": ["FORBIDDEN", "You don't have permission to do that."],
   "Not a class rep": ["FORBIDDEN", "You're not a class rep."],

@@ -22,7 +22,7 @@ async function maxBytes(plan: "free" | "pro") {
 
 export const createUploadUrl = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       filename: z.string().trim().min(1).max(200),
@@ -62,7 +62,7 @@ export const createUploadUrl = createServerFn({ method: "POST" })
 
 export const confirmUpload = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       key: z.string().max(300),
@@ -112,7 +112,7 @@ export const confirmUpload = createServerFn({ method: "POST" })
 /** A tutor opening one of their own files. */
 export const getTutorFileUrl = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(z.object({ resourceId: uuid }))
+  .validator(z.object({ resourceId: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     const { presignGet } = await S();

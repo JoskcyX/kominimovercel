@@ -6,7 +6,7 @@ Read `README.md` first, then `docs/ARCHITECTURE.md`. This file is the short list
 
 1. **The browser never talks to the database.** All data access goes through server functions in `src/lib/*.functions.ts`, which call `withDb()` from `src/server/`. Never add a database client, connection string or secret to client code. Files under any `server/` directory cannot be bundled for the browser — keep it that way.
 2. **Every server function declares its audience** with middleware from `src/lib/middleware.ts`: `anonymous` (students/public), `optionalAuthed`, `authed`, `tutor` (signed in + account active + current Terms accepted), or `admin`. No middleware = a bug.
-3. **Validate all input** with zod (`.inputValidator(...)`). Shared rules live in `src/lib/validation.ts`.
+3. **Validate all input** with zod (`.validator(...)`). Shared rules live in `src/lib/validation.ts`.
 4. **Use the `sql` tagged template** (it parameterises every value). Never concatenate strings into SQL. Dynamic column lists go through `setClause(patch, allowList)`.
 5. **Authorisation is enforced twice**: in the query (`WHERE tutor_id = …`) *and* by Row Level Security. Don't weaken either.
 6. **Students are identified by signed tokens** (`src/server/capability.ts`), never by bare ids. A participant/member id is a public label, not a credential.

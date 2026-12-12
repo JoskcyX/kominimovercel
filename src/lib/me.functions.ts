@@ -47,7 +47,7 @@ export const acceptLegal = createServerFn({ method: "POST" })
 
 export const attributeReferral = createServerFn({ method: "POST" })
   .middleware([authed])
-  .inputValidator(
+  .validator(
     z.object({
       code: z
         .string()
@@ -65,7 +65,7 @@ export const attributeReferral = createServerFn({ method: "POST" })
 
 export const updateDisplayName = createServerFn({ method: "POST" })
   .middleware([authed])
-  .inputValidator(z.object({ name: z.string().trim().min(1).max(80) }))
+  .validator(z.object({ name: z.string().trim().min(1).max(80) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -164,7 +164,7 @@ export const exportMyData = createServerFn({ method: "POST" })
 /** Permanently deletes the tutor's profile and everything they own, plus their stored files. */
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([authed])
-  .inputValidator(z.object({ confirm: z.literal("DELETE") }))
+  .validator(z.object({ confirm: z.literal("DELETE") }))
   .handler(async ({ context }) => {
     const { withDb, sql, rateLimit } = await K();
     const { deleteObject } = await import("@/server/storage");
@@ -186,7 +186,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
 /* ── Contact form (public) ───────────────────────────────────────────────────────────────── */
 export const submitContact = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(contactInput)
+  .validator(contactInput)
   .handler(async ({ data, context }) => {
     // Honeypot filled in → pretend success so bots learn nothing.
     if (data.website) return { ok: true };

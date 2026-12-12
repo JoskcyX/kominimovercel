@@ -30,7 +30,7 @@ export const listQuizzes = createServerFn({ method: "GET" })
 
 export const createQuiz = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ title: z.string().trim().min(1).max(120) }))
+  .validator(z.object({ title: z.string().trim().min(1).max(120) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, assertWithinPlan, withUniqueCode, makeCode } = await K();
     return withDb({ userId: context.actor.userId }, async (tx) => {
@@ -59,7 +59,7 @@ export const createQuiz = createServerFn({ method: "POST" })
 
 export const deleteQuiz = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -72,7 +72,7 @@ export const deleteQuiz = createServerFn({ method: "POST" })
 
 export const renameQuiz = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ quizId: uuid, title: z.string().trim().max(120) }))
+  .validator(z.object({ quizId: uuid, title: z.string().trim().max(120) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -86,7 +86,7 @@ export const renameQuiz = createServerFn({ method: "POST" })
 /** The quiz as the host sees it. Polled every ~1.5 s while the quiz runs (replaces realtime). */
 export const getQuizAdmin = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     const row = await withDb({ userId: context.actor.userId }, (tx) =>
@@ -112,7 +112,7 @@ export const getQuizAdmin = createServerFn({ method: "GET" })
 
 export const listQuestionsAdmin = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     const rows = await withDb({ userId: context.actor.userId }, (tx) =>
@@ -133,7 +133,7 @@ export const listQuestionsAdmin = createServerFn({ method: "GET" })
 
 export const addBlankQuestion = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, assertWithinPlan } = await K();
     await withDb({ userId: context.actor.userId }, async (tx) => {
@@ -156,7 +156,7 @@ export const addBlankQuestion = createServerFn({ method: "POST" })
 
 export const updateQuestion = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }).merge(questionInput))
+  .validator(z.object({ id: uuid }).merge(questionInput))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -169,7 +169,7 @@ export const updateQuestion = createServerFn({ method: "POST" })
 
 export const deleteQuestion = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -180,7 +180,7 @@ export const deleteQuestion = createServerFn({ method: "POST" })
 
 export const importQuestions = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       quizId: uuid,
       timeLimit: z.number().int().min(5).max(300),
@@ -240,7 +240,7 @@ const ACTIONS = [
 
 export const quizAction = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ quizId: uuid, action: z.enum(ACTIONS) }))
+  .validator(z.object({ quizId: uuid, action: z.enum(ACTIONS) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     await withDb({ userId: context.actor.userId }, async (tx) => {
@@ -308,7 +308,7 @@ export const quizAction = createServerFn({ method: "POST" })
 /** Optional answer window for "anytime" quizzes pushed to a class. */
 export const setQuizWindow = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       quizId: uuid,
       opensAt: z.string().datetime().nullable(),
@@ -327,7 +327,7 @@ export const setQuizWindow = createServerFn({ method: "POST" })
 
 export const listParticipants = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -349,7 +349,7 @@ export const listParticipants = createServerFn({ method: "GET" })
 
 export const removeParticipant = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -360,7 +360,7 @@ export const removeParticipant = createServerFn({ method: "POST" })
 
 export const getQuestionStats = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -397,7 +397,7 @@ export const getStudentProgress = createServerFn({ method: "GET" })
 /** IDs only — never responses or contact details — so the projector view can show answered counts. */
 export const getPresentationAnswers = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(quizIdInput)
+  .validator(quizIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>

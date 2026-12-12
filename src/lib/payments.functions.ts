@@ -53,7 +53,7 @@ export const startProCheckout = createServerFn({ method: "POST" })
 /** Begin buying a paid course. The price comes from the database — the browser only says WHICH course. */
 export const startCourseCheckout = createServerFn({ method: "POST" })
   .middleware([authed])
-  .inputValidator(z.object({ courseId: z.string().uuid() }))
+  .validator(z.object({ courseId: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, rateLimit, AppError } = await K();
     const { paymentsConfigured } = await import("@/server/env");
@@ -91,7 +91,7 @@ export type PaymentState = "success" | "pending" | "failed" | "problem";
  */
 export const completePayment = createServerFn({ method: "POST" })
   .middleware([authed])
-  .inputValidator(z.object({ reference: z.string().regex(/^[A-Za-z0-9.=-]{8,100}$/) }))
+  .validator(z.object({ reference: z.string().regex(/^[A-Za-z0-9.=-]{8,100}$/) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, rateLimit, AppError } = await K();
     const a = context.actor;

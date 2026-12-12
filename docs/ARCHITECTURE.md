@@ -28,7 +28,7 @@ Uploads: `createUploadUrl` → browser `PUT`s straight to storage → `confirmUp
 ## Adding a feature
 
 1. **Schema:** new file `db/migrations/000N_name.sql`. Enable RLS on new tables, add policies for `app_runtime`, and grant only the privileges needed (column-level `UPDATE` for anything sensitive). Anonymous/student actions → a `SECURITY DEFINER` function with `SET search_path` and its own checks.
-2. **API:** a `createServerFn` in the right `src/lib/*.functions.ts`, with middleware, `.inputValidator`, and `withDb`.
+2. **API:** a `createServerFn` in the right `src/lib/*.functions.ts`, with middleware, `.validator`, and `withDb`.
 3. **UI:** call it from a route/component with React Query.
 4. **Tests:** add cases to `src/server/db.integration.test.ts` (security-relevant SQL) and/or a unit test.
 5. Run the checks listed in `AGENTS.md`.

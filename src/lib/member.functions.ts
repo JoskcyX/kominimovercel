@@ -16,7 +16,7 @@ async function member(token: string) {
 
 export const getClassPublic = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ code: joinCode }))
+  .validator(z.object({ code: joinCode }))
   .handler(async ({ data }) => {
     const { cached, withDb, sql } = await K();
     return cached(`class:${data.code}`, 5000, () =>
@@ -34,7 +34,7 @@ export const getClassPublic = createServerFn({ method: "GET" })
 
 export const requestJoin = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       name: personName,
@@ -118,7 +118,7 @@ async function loadSnapshot(memberId: string): Promise<Snapshot> {
  */
 export const getMemberHome = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { cached } = await K();
     const memberId = await member(data.token);
@@ -166,7 +166,7 @@ export const getMemberHome = createServerFn({ method: "GET" })
 
 export const getMemberFileUrl = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ resourceId: uuid }))
+  .validator(tokenInput.extend({ resourceId: uuid }))
   .handler(async ({ data }) => {
     const { withDb, sql, AppError } = await K();
     const { presignGet } = await import("@/server/storage");
@@ -185,7 +185,7 @@ export const getMemberFileUrl = createServerFn({ method: "GET" })
  */
 export const getMemberDownloadUrl = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ resourceId: uuid }))
+  .validator(tokenInput.extend({ resourceId: uuid }))
   .handler(async ({ data }) => {
     const { withDb, sql, AppError } = await K();
     const { presignDownload, downloadFilename } = await import("@/server/storage");
@@ -206,7 +206,7 @@ export const getMemberDownloadUrl = createServerFn({ method: "GET" })
 /** Attendance heartbeat (about every 15 s while the student is in the live room). */
 export const heartbeat = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ present: z.boolean() }))
+  .validator(tokenInput.extend({ present: z.boolean() }))
   .handler(async ({ data }) => {
     const { withDb, sql, assertMemoryRate } = await K();
     const memberId = await member(data.token);
@@ -220,7 +220,7 @@ export const heartbeat = createServerFn({ method: "POST" })
 /* ── Class rep ─────────────────────────────────────────────────────────────────────────── */
 export const repGetMembers = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const repId = await member(data.token);
@@ -241,7 +241,7 @@ export const repGetMembers = createServerFn({ method: "GET" })
 
 export const repSetStatus = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ memberId: uuid, status: z.enum(["approved", "rejected"]) }))
+  .validator(tokenInput.extend({ memberId: uuid, status: z.enum(["approved", "rejected"]) }))
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const repId = await member(data.token);
@@ -255,7 +255,7 @@ export const repSetStatus = createServerFn({ method: "POST" })
 
 export const repRemove = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ memberId: uuid }))
+  .validator(tokenInput.extend({ memberId: uuid }))
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const repId = await member(data.token);
@@ -267,7 +267,7 @@ export const repRemove = createServerFn({ method: "POST" })
 
 export const repLog = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(
+  .validator(
     tokenInput.extend({ action: z.enum(["muted", "muted everyone"]), target: z.string().max(80) }),
   )
   .handler(async ({ data }) => {

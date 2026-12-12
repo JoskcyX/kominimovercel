@@ -10,7 +10,7 @@ const classInput = z.object({ classId: uuid });
 
 export const startLiveClass = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(classInput)
+  .validator(classInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError, rateLimit, LIMITS } = await K();
     const { createRoom, meetingToken } = await D();
@@ -40,7 +40,7 @@ export const startLiveClass = createServerFn({ method: "POST" })
 
 export const endLiveClass = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(classInput)
+  .validator(classInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     const { daily } = await D();
@@ -64,7 +64,7 @@ const tokenInput = z.object({ token: z.string().min(20).max(400) });
 
 export const getLiveStatus = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql, verifyCapability } = await K();
     const memberId = await verifyCapability("member", data.token);
@@ -78,7 +78,7 @@ export const getLiveStatus = createServerFn({ method: "POST" })
 
 export const joinLiveClass = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql, AppError, verifyCapability, assertMemoryRate } = await K();
     const { meetingToken } = await D();

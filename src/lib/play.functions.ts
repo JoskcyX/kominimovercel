@@ -38,7 +38,7 @@ async function fetchQuiz(by: { code?: string; id?: string }): Promise<QuizPublic
 
 export const getQuizByCode = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ code: joinCode }))
+  .validator(z.object({ code: joinCode }))
   .handler(async ({ data }) => {
     const { cached } = await K();
     return cached(`quiz:code:${data.code}`, POLL_TTL, () => fetchQuiz({ code: data.code }));
@@ -46,7 +46,7 @@ export const getQuizByCode = createServerFn({ method: "GET" })
 
 export const getQuizState = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ quizId: uuid }))
+  .validator(z.object({ quizId: uuid }))
   .handler(async ({ data }) => {
     const { cached } = await K();
     const q = await cached(`quiz:id:${data.quizId}`, POLL_TTL, () =>
@@ -57,7 +57,7 @@ export const getQuizState = createServerFn({ method: "GET" })
 
 export const getPlayQuestions = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ quizId: uuid }))
+  .validator(z.object({ quizId: uuid }))
   .handler(async ({ data }) => {
     const { cached, withDb, sql } = await K();
     const rows = await cached(`quiz:questions:${data.quizId}`, 3000, () =>
@@ -93,7 +93,7 @@ export type BoardRow = {
  */
 export const getBoard = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ quizId: uuid, limit: z.number().int().min(1).max(100).default(30) }))
+  .validator(z.object({ quizId: uuid, limit: z.number().int().min(1).max(100).default(30) }))
   .handler(async ({ data }) => {
     const { cached, withDb, sql } = await K();
     const rows = await cached(`quiz:board:${data.quizId}:${data.limit}`, POLL_TTL * 1.5, () =>
@@ -108,7 +108,7 @@ export const getBoard = createServerFn({ method: "GET" })
 
 export const getQuestionProgress = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(z.object({ quizId: uuid, questionId: uuid }))
+  .validator(z.object({ quizId: uuid, questionId: uuid }))
   .handler(async ({ data }) => {
     const { cached, withDb, sql } = await K();
     return cached(
@@ -125,7 +125,7 @@ export const getQuestionProgress = createServerFn({ method: "GET" })
 
 export const joinQuiz = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(
+  .validator(
     z.object({
       quizId: uuid,
       name: personName,
@@ -174,7 +174,7 @@ async function participant(token: string) {
 
 export const submitAnswer = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ questionId: uuid, response: z.string().max(500) }))
+  .validator(tokenInput.extend({ questionId: uuid, response: z.string().max(500) }))
   .handler(async ({ data }) => {
     const { withDb, sql, assertMemoryRate } = await K();
     const pid = await participant(data.token);
@@ -192,7 +192,7 @@ export const submitAnswer = createServerFn({ method: "POST" })
 /** A student's own position (shown once, on the results screen — never polled). */
 export const getMyRank = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const pid = await participant(data.token);
@@ -201,7 +201,7 @@ export const getMyRank = createServerFn({ method: "GET" })
 
 export const finishParticipant = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const pid = await participant(data.token);
@@ -211,7 +211,7 @@ export const finishParticipant = createServerFn({ method: "POST" })
 
 export const participantAlive = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput)
+  .validator(tokenInput)
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const pid = await participant(data.token);
@@ -224,7 +224,7 @@ export const participantAlive = createServerFn({ method: "GET" })
 
 export const getAnswerKey = createServerFn({ method: "GET" })
   .middleware([anonymous])
-  .inputValidator(tokenInput.extend({ questionId: uuid }))
+  .validator(tokenInput.extend({ questionId: uuid }))
   .handler(async ({ data }) => {
     const { withDb, sql } = await K();
     const pid = await participant(data.token);
@@ -239,7 +239,7 @@ export const getAnswerKey = createServerFn({ method: "GET" })
 const lastNudge = new Map<string, number>();
 export const advanceQuizTimer = createServerFn({ method: "POST" })
   .middleware([anonymous])
-  .inputValidator(z.object({ quizId: uuid, expectedIndex: z.number().int().min(0).max(10000) }))
+  .validator(z.object({ quizId: uuid, expectedIndex: z.number().int().min(0).max(10000) }))
   .handler(async ({ data }) => {
     const key = `${data.quizId}:${data.expectedIndex}`;
     const now = Date.now();

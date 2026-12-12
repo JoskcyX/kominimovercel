@@ -51,7 +51,7 @@ export const listPublishedCourses = createServerFn({ method: "GET" })
 /** Course page for a visitor or a signed-in learner. Paid lessons arrive WITHOUT content until enrolled. */
 export const getCourseBySlug = createServerFn({ method: "GET" })
   .middleware([optionalAuthed])
-  .inputValidator(z.object({ slug: z.string().trim().min(1).max(80) }))
+  .validator(z.object({ slug: z.string().trim().min(1).max(80) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.viewerId }, async (tx) => {
@@ -74,7 +74,7 @@ export const getCourseBySlug = createServerFn({ method: "GET" })
 
 export const enrollInCourse = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ courseId: uuid }))
+  .validator(z.object({ courseId: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -105,7 +105,7 @@ export const listMyCourses = createServerFn({ method: "GET" })
 
 export const createCourse = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ title: z.string().trim().min(1).max(120) }))
+  .validator(z.object({ title: z.string().trim().min(1).max(120) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, withUniqueCode, makeCode } = await K();
     const base = slugify(data.title);
@@ -131,7 +131,7 @@ export const createCourse = createServerFn({ method: "POST" })
 
 export const getMyCourse = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(z.object({ courseId: uuid }))
+  .validator(z.object({ courseId: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     return withDb({ userId: context.actor.userId }, async (tx) => {
@@ -148,7 +148,7 @@ export const getMyCourse = createServerFn({ method: "GET" })
 
 export const updateCourse = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       courseId: uuid,
       title: z.string().trim().max(120),
@@ -169,7 +169,7 @@ export const updateCourse = createServerFn({ method: "POST" })
 
 export const setCoursePublished = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ courseId: uuid, published: z.boolean() }))
+  .validator(z.object({ courseId: uuid, published: z.boolean() }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, assertWithinPlan } = await K();
     await withDb({ userId: context.actor.userId }, async (tx) => {
@@ -190,7 +190,7 @@ export const setCoursePublished = createServerFn({ method: "POST" })
 
 export const addLesson = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       courseId: uuid,
       title: z.string().trim().min(2).max(160),
@@ -219,7 +219,7 @@ export const addLesson = createServerFn({ method: "POST" })
 
 export const deleteLesson = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>

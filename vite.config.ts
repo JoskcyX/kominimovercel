@@ -1,6 +1,5 @@
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
-import tsConfigPaths from "vite-tsconfig-paths";
 import viteReact from "@vitejs/plugin-react";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { nitro } from "nitro/vite";
@@ -16,6 +15,8 @@ export default defineConfig(({ command }) => ({
   server: { host: true, port: 3000 },
   css: { transformer: "lightningcss" },
   resolve: {
+    // Reads the "@/…" paths from tsconfig.json (built into Vite; replaces the vite-tsconfig-paths plugin).
+    tsconfigPaths: true,
     dedupe: [
       "react",
       "react-dom",
@@ -36,7 +37,6 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     tailwindcss(),
-    tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       // Our SSR error wrapper (src/server.ts) is the server entry.
       server: { entry: "server" },

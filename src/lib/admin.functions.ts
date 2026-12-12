@@ -36,7 +36,7 @@ export const adminStats = createServerFn({ method: "GET" })
 
 export const adminListUsers = createServerFn({ method: "GET" })
   .middleware([admin])
-  .inputValidator(
+  .validator(
     z.object({
       q: z.string().max(100).default(""),
       limit: z.number().int().min(1).max(200).default(50),
@@ -62,7 +62,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
 
 export const adminSetUserStatus = createServerFn({ method: "POST" })
   .middleware([admin])
-  .inputValidator(z.object({ userId: uuid, status: z.enum(["active", "suspended"]) }))
+  .validator(z.object({ userId: uuid, status: z.enum(["active", "suspended"]) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -74,7 +74,7 @@ export const adminSetUserStatus = createServerFn({ method: "POST" })
 
 export const adminSetUserPlan = createServerFn({ method: "POST" })
   .middleware([admin])
-  .inputValidator(z.object({ userId: uuid, plan: z.enum(["free", "pro"]) }))
+  .validator(z.object({ userId: uuid, plan: z.enum(["free", "pro"]) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, tierFor } = await K();
     const limit = tierFor(data.plan).maxStudentsPerClass;
@@ -87,7 +87,7 @@ export const adminSetUserPlan = createServerFn({ method: "POST" })
 
 export const adminListContact = createServerFn({ method: "GET" })
   .middleware([admin])
-  .inputValidator(
+  .validator(
     z.object({ status: z.enum(["new", "read", "resolved", "spam"]).nullable().default(null) }),
   )
   .handler(async ({ data, context }) => {
@@ -107,7 +107,7 @@ export const adminListContact = createServerFn({ method: "GET" })
 
 export const adminMarkContact = createServerFn({ method: "POST" })
   .middleware([admin])
-  .inputValidator(z.object({ id: uuid, status: z.enum(["new", "read", "resolved", "spam"]) }))
+  .validator(z.object({ id: uuid, status: z.enum(["new", "read", "resolved", "spam"]) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>

@@ -32,7 +32,7 @@ export const listClasses = createServerFn({ method: "GET" })
 
 export const createClass = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ title: z.string().trim().min(1).max(120) }))
+  .validator(z.object({ title: z.string().trim().min(1).max(120) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, withUniqueCode, makeCode, tierFor, enforcing } = await K();
     const limit = tierFor(context.actor.plan).maxStudentsPerClass;
@@ -59,7 +59,7 @@ export const createClass = createServerFn({ method: "POST" })
 
 export const deleteClass = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     const { deleteObject } = await import("@/server/storage");
@@ -81,7 +81,7 @@ export const deleteClass = createServerFn({ method: "POST" })
 
 export const getClass = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     const row = await withDb({ userId: context.actor.userId }, (tx) =>
@@ -95,7 +95,7 @@ export const getClass = createServerFn({ method: "GET" })
 
 export const updateClassSettings = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       admit_mode: z.enum(["manual", "roster", "auto"]).optional(),
@@ -129,7 +129,7 @@ export const updateClassSettings = createServerFn({ method: "POST" })
 /* ── Students ───────────────────────────────────────────────────────────────────────────── */
 export const listMembers = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql, rawSql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -144,7 +144,7 @@ export const listMembers = createServerFn({ method: "GET" })
 
 export const setMemberStatus = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid, status: z.enum(["approved", "rejected"]) }))
+  .validator(z.object({ id: uuid, status: z.enum(["approved", "rejected"]) }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -157,7 +157,7 @@ export const setMemberStatus = createServerFn({ method: "POST" })
 
 export const removeMember = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -169,7 +169,7 @@ export const removeMember = createServerFn({ method: "POST" })
 /** Lets in everyone waiting, up to the plan's class size. Returns how many got in and how many wait. */
 export const admitAll = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, async (tx) => {
@@ -188,7 +188,7 @@ export const admitAll = createServerFn({ method: "POST" })
 /* ── Expected-students list ─────────────────────────────────────────────────────────────── */
 export const listRoster = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -200,7 +200,7 @@ export const listRoster = createServerFn({ method: "GET" })
 
 export const addRoster = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       identifiers: z.array(z.string().trim().min(1).max(120)).min(1).max(1000),
@@ -219,7 +219,7 @@ export const addRoster = createServerFn({ method: "POST" })
 
 export const deleteRoster = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -231,7 +231,7 @@ export const deleteRoster = createServerFn({ method: "POST" })
 /* ── Quizzes inside a class ─────────────────────────────────────────────────────────────── */
 export const listClassQuizzes = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     const rows = await withDb({ userId: context.actor.userId }, (tx) =>
@@ -257,7 +257,7 @@ export const listClassQuizzes = createServerFn({ method: "GET" })
 
 export const publishAsyncQuiz = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       quizId: uuid,
@@ -283,7 +283,7 @@ export const publishAsyncQuiz = createServerFn({ method: "POST" })
 
 export const pushPopQuiz = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ classId: uuid, quizId: uuid }))
+  .validator(z.object({ classId: uuid, quizId: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -295,7 +295,7 @@ export const pushPopQuiz = createServerFn({ method: "POST" })
 /* ── Class rep ──────────────────────────────────────────────────────────────────────────── */
 export const setClassRep = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ classId: uuid, memberId: uuid.nullable() }))
+  .validator(z.object({ classId: uuid, memberId: uuid.nullable() }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     await withDb({ userId: context.actor.userId }, async (tx) => {
@@ -315,7 +315,7 @@ export const setClassRep = createServerFn({ method: "POST" })
 
 export const listRepActions = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -328,7 +328,7 @@ export const listRepActions = createServerFn({ method: "GET" })
 /* ── Materials ──────────────────────────────────────────────────────────────────────────── */
 export const listResources = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -341,7 +341,7 @@ export const listResources = createServerFn({ method: "GET" })
 /** Links and notes. (Uploaded files go through files.functions.ts so their bytes are verified first.) */
 export const addResource = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       title: z.string().trim().max(200),
@@ -371,7 +371,7 @@ export const addResource = createServerFn({ method: "POST" })
 
 export const setResourceVisible = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid, visible: z.boolean() }))
+  .validator(z.object({ id: uuid, visible: z.boolean() }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     await withDb({ userId: context.actor.userId }, (tx) =>
@@ -385,7 +385,7 @@ export const setResourceVisible = createServerFn({ method: "POST" })
 /** Lecturer switch: may students download this uploaded file? (Links and notes have nothing to download.) */
 export const setResourceDownloadable = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid, downloadable: z.boolean() }))
+  .validator(z.object({ id: uuid, downloadable: z.boolean() }))
   .handler(async ({ data, context }) => {
     const { withDb, sql, AppError } = await K();
     const changed = await withDb({ userId: context.actor.userId }, (tx) =>
@@ -399,7 +399,7 @@ export const setResourceDownloadable = createServerFn({ method: "POST" })
 
 export const deleteResource = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(z.object({ id: uuid }))
+  .validator(z.object({ id: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     const { deleteObject } = await import("@/server/storage");
@@ -417,7 +417,7 @@ export const deleteResource = createServerFn({ method: "POST" })
 
 export const presentResource = createServerFn({ method: "POST" })
   .middleware([tutor])
-  .inputValidator(
+  .validator(
     z.object({
       classId: uuid,
       resourceId: uuid.nullable(),
@@ -437,7 +437,7 @@ export const presentResource = createServerFn({ method: "POST" })
 /* ── Attendance history ─────────────────────────────────────────────────────────────────── */
 export const listSessions = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(classIdInput)
+  .validator(classIdInput)
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>
@@ -449,7 +449,7 @@ export const listSessions = createServerFn({ method: "GET" })
 
 export const getSessionAttendance = createServerFn({ method: "GET" })
   .middleware([tutor])
-  .inputValidator(z.object({ sessionId: uuid }))
+  .validator(z.object({ sessionId: uuid }))
   .handler(async ({ data, context }) => {
     const { withDb, sql } = await K();
     return withDb({ userId: context.actor.userId }, (tx) =>

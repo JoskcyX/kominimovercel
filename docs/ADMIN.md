@@ -30,7 +30,7 @@ SELECT id, 'admin' FROM public.profiles WHERE email = 'you@example.com';
    END $$;
    GRANT EXECUTE ON FUNCTION public.admin_do_thing(uuid) TO app_runtime;
    ```
-2. **API:** in `src/lib/admin.functions.ts`, `createServerFn(...).middleware([admin]).inputValidator(...)`.
+2. **API:** in `src/lib/admin.functions.ts`, `createServerFn(...).middleware([admin]).validator(...)`.
 3. **UI:** a route under `src/routes/_authenticated/admin/` (copy `index.tsx`'s guard).
 
 Ideas that fit this pattern: audit-log viewer, refund/credit tools, referral payouts, class/quiz moderation, support impersonation (log it!), feature flags table.

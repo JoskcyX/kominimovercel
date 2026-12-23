@@ -34,7 +34,7 @@ export function QuizPresentation({ open, onOpenChange, quiz, questions, players,
     queryFn: async () => (questions.length ? getPresentationAnswers({ data: { quizId: quiz.id } }) : []),
   });
   useEffect(() => {
-    if (!open && document.fullscreenElement === stage.current) void document.exitFullscreen();
+    if (!open && stage.current && document.fullscreenElement === stage.current) void document.exitFullscreen();
   }, [open]);
   const progress = getPresentationProgress(questions.map((question) => question.id), answers.data ?? [], players.map((player) => player.id), quiz.skip_signal);
   const current = questions[progress.index];

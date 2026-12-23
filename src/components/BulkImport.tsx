@@ -19,7 +19,15 @@ Answer: C. Noah
 A. David  B. Saul  C. Solomon  D. Samuel
 Answer: B. Saul`;
 
-export function BulkImport({ quizId, startIndex }: { quizId: string; startIndex: number }) {
+export function BulkImport({
+  quizId,
+  startIndex,
+  onImported,
+}: {
+  quizId: string;
+  startIndex: number;
+  onImported?: () => void;
+}) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [timeLimit, setTimeLimit] = useState(20);
@@ -43,6 +51,7 @@ export function BulkImport({ quizId, startIndex }: { quizId: string; startIndex:
       setText("");
       queryClient.invalidateQueries({ queryKey: ["questions", quizId] });
       toast.success(`${count} question${count === 1 ? "" : "s"} added`);
+      onImported?.();
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Import failed"),
   });

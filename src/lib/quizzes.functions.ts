@@ -222,6 +222,19 @@ export const importQuestions = createServerFn({ method: "POST" })
     });
   });
 
+/** Gives every question in a quiz the same countdown (the Settings step). */
+export const setQuizTimeLimit = createServerFn({ method: "POST" })
+  .middleware([tutor])
+  .validator(z.object({ quizId: uuid, timeLimit: z.number().int().min(5).max(300) }))
+  .handler(async ({ data, context }) => {
+    const { withDb, sql } = await K();
+    await withDb({ userId: context.actor.userId }, (tx) =>
+      tx.exec(sql`UPDATE public.questions SET time_limit = ${data.timeLimit} WHERE quiz_id = ${data.quizId}
+                  AND EXISTS (SELECT 1 FROM public.quizzes z WHERE z.id = ${data.quizId} AND z.tutor_id = ${context.actor.userId})`),
+    );
+    return { ok: true };
+  });
+
 /* ── Running a quiz ───────────────────────────────────────────────────────────────────────
  * The host sends an intent ("next", "pause"…); the server decides the new state. A browser can't
  * set arbitrary columns (e.g. fabricate a deadline or jump the cursor).                      */
